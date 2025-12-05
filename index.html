@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tugas 6 - Ultimate Suit</title>
+    <style>
+        /* --- RESET & BASIC --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background: radial-gradient(circle at center, #1a2a6c, #b21f1f, #fdbb2d); /* Background dinamis */
+            background-size: 200% 200%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            overflow: hidden; /* Mencegah scroll saat animasi hujan */
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            padding: 40px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 10;
+        }
+
+        h2 { 
+            font-size: 2rem; 
+            margin-bottom: 5px; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        
+        /* BATTLE AREA */
+        .battle-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 40px 0;
+            padding: 0 20px;
+        }
+
+        .hand {
+            font-size: 5rem;
+            transition: transform 0.2s;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3));
+        }
+
+        /* Kelas animasi goyang */
+        .shaking {
+            animation: shakeHand 0.5s ease infinite;
+        }
+
+        @keyframes shakeHand {
+            0% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-20px) rotate(-10deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0) rotate(0deg); }
+        }
+
+        .vs-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffeb3b;
+            text-shadow: 0 0 10px #ffeb3b;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        /* RESULT BOX */
+        .result-box {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+        }
+
+        /* CONTROLS */
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        button {
+            background: linear-gradient(145deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px 0;
+            font-size: 2.5rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
+        button:active { transform: scale(0.95); }
+
+        /* SCORE BOARD */
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+        
+        .badge {
+            padding: 5px 10px;
+            border-radius: 10px;
+        }
+        .badge-p { background: #4caf50; color: white; }
+        .badge-c { background: #f44336; color: white; }
+
+        /* ANIMASI HUJAN EMOJI (CONFETTI) */
+        .emoji-rain {
+            position: fixed;
+            top: -50px;
+            font-size: 2rem;
+            animation: fall linear forwards;
+            z-index: 100;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* Overlay Hitam saat proses (agar user tidak klik spam) */
+        .disabled-layer {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            z-index: 20; display: none; cursor: not-allowed;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="loadingLayer" class="disabled-layer"></div>
+
+        <h2>👊 Ultimate Suit 🖐</h2>
+        <p style="opacity: 0.7; font-size: 0.9rem;">Human vs Bot NASA</p>
+
+        <div class="score-board">
+            <span>Kamu: <span id="skorPlayer" class="badge badge-p">0</span></span>
+            <span>Bot: <span id="skorComp" class="badge badge-c">0</span></span>
+        </div>
+
+        <div class="battle-area">
+            <div id="playerHand" class="hand">✊</div>
+            
+            <div class="vs-text">VS</div>
+            
+            <div id="compHand" class="hand" style="transform: scaleX(-1);">✊</div>
+        </div>
+
+        <div id="hasil" class="result-box">Siap bertarung?</div>
+
+        <div class="choices">
+            <button onclick="mulaiGame('batu')" title="Batu">✊</button>
+            <button onclick="mulaiGame('gunting')" title="Gunting">✌️</button>
+            <button onclick="mulaiGame('kertas')" title="Kertas">🖐</button>
+        </div>
+    </div>
+
+    <script>
+        let skorP = 0;
+        let skorC = 0;
+
+        function mulaiGame(pilihanPlayer) {
+            const playerHand = document.getElementById("playerHand");
+            const compHand = document.getElementById("compHand");
+            const hasilBox = document.getElementById("hasil");
+            const loadingLayer = document.getElementById("loadingLayer");
+
+            // 1. KUNCI TOMBOL (Agar user tidak spam klik)
+            loadingLayer.style.display = "block";
+            hasilBox.innerText = "Tunggu...";
+            hasilBox.style.color = "#fff";
+
+            // 2. RESET TANGAN KE BATU UNTUK ANIMASI
+            playerHand.innerText = "✊";
+            compHand.innerText = "✊";
+
+            // 3. TAMBAHKAN KELAS ANIMASI SHAKE
+            playerHand.classList.add("shaking");
+            compHand.classList.add("shaking");
+
+            // 4. JEDA WAKTU (SET TIMEOUT)
+            // Kita tunggu 1.5 detik agar animasi selesai, baru hitung hasil
+            setTimeout(() => {
+                // Hapus animasi shake
+                playerHand.classList.remove("shaking");
+                compHand.classList.remove("shaking");
+
+                // Jalankan logika game
+                prosesHasil(pilihanPlayer);
+
+                // Buka kunci tombol
+                loadingLayer.style.display = "none";
+
+            }, 1500); // 1500ms = 1.5 detik
+        }
+
+        function prosesHasil(pilihanPlayer) {
+            const pilihan = ['batu', 'gunting', 'kertas'];
+            const emoji = { 'batu': '✊', 'gunting': '✌️', 'kertas': '🖐' };
+            
+            // Komputer Memilih
+            const acak = Math.floor(Math.random() * 3);
+            const pilihanKomputer = pilihan[acak];
+
+            // Update DOM Tangan
+            const pHand = document.getElementById("playerHand");
+            const cHand = document.getElementById("compHand");
+            
+            pHand.innerText = emoji[pilihanPlayer];
+            cHand.innerText = emoji[pilihanKomputer];
+
+            // Tentukan Pemenang
+            const hasilBox = document.getElementById("hasil");
+            
+            if (pilihanPlayer === pilihanKomputer) {
+                hasilBox.innerText = "SERI! SAMA KUAT 💪";
+                hasilBox.style.color = "#ffeb3b";
+            } 
+            else if (
+                (pilihanPlayer === 'batu' && pilihanKomputer === 'gunting') ||
+                (pilihanPlayer === 'gunting' && pilihanKomputer === 'kertas') ||
+                (pilihanPlayer === 'kertas' && pilihanKomputer === 'batu')
+            ) {
+                hasilBox.innerText = "KAMU MENANG! 🎉";
+                hasilBox.style.color = "#76ff03";
+                skorP++;
+                efekHujanEmoji(); // Panggil fungsi efek visual
+            } 
+            else {
+                hasilBox.innerText = "KAMU KALAH... ☠️";
+                hasilBox.style.color = "#ff3d00";
+                skorC++;
+            }
+
+            // Update Skor
+            document.getElementById("skorPlayer").innerText = skorP;
+            document.getElementById("skorComp").innerText = skorC;
+        }
+
+        // --- FITUR TAMBAHAN: EFEK HUJAN EMOJI JIKA MENANG ---
+        function efekHujanEmoji() {
+            const emojis = ['🎉', '💎', '🏆', '🔥', '✨'];
+            
+            // Membuat 30 elemen emoji jatuh
+            for (let i = 0; i < 30; i++) {
+                const el = document.createElement("div");
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.classList.add("emoji-rain");
+                
+                // Posisi acak horizontal
+                el.style.left = Math.random() * 100 + "vw";
+                // Durasi jatuh acak
+                el.style.animationDuration = (Math.random() * 2 + 1) + "s";
+                
+                document.body.appendChild(el);
+
+                // Hapus elemen setelah animasi selesai (agar memori tidak penuh)
+                setTimeout(() => {
+                    el.remove();
+                }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>
